@@ -1,0 +1,84 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?NEXTAUTH_SECRET in .env setzen (openssl rand -base64 32)}
+      CRON_SECRET: ${CRON_SECRET:?CRON_SECRET in .env setzen (openssl rand -hex 24)}
+      DATABASE_URL: postgresql://xtracker:${POSTGRES_PASSWORD:-xtracker}@postgres:5432/xtracker?schema=public
+      REDIS_URL: redis://redis:6379
+      FORTNITE_API_KEY: ${FORTNITE_API_KEY:-}
+      STEAM_API_KEY: ${STEAM_API_KEY:-}
+      R6_PROVIDER: ${R6_PROVIDER:-mock}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: xtracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-xtracker}
+      POSTGRES_DB: xtracker
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xtracker -d xtracker"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Docker has no Vercel Cron: this sidecar calls the snapshot route once a day.
+  cron:
+    image: curlimages/curl:8.10.1
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        sleep 120
+        while true; do
+          curl -fsS -m 330 -H "Authorization: Bearer $$CRON_SECRET" http://app:3000/api/cron/snapshots || echo "snapshot run failed"
+          sleep 86400
+        done
+
+  # Optional TLS reverse proxy for a public server: docker compose --profile prod up -d --build
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["prod"]
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  caddy_data:

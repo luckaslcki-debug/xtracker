@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 244 245 249; --panel: 255 255 255; --line: 222 226 236; --ink: 15 18 28; --dim: 100 108 126;
+  --brand: 234 88 12; --brand2: 219 39 119; --good: 22 163 74; --bad: 220 38 38;
+}
+.dark {
+  --bg: 9 11 17; --panel: 17 21 31; --line: 36 43 58; --ink: 235 238 246; --dim: 140 150 170;
+  --brand: 255 122 48; --brand2: 255 45 117; --good: 74 222 128; --bad: 248 113 113;
+}
+
+html { scroll-behavior: smooth; color-scheme: dark light; }
+body { @apply bg-bg text-ink antialiased min-h-screen overflow-x-hidden; }
+::selection { background: rgb(var(--brand) / .35); }
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-panel/80 backdrop-blur-sm; }
+  .card-hover { @apply transition duration-300 hover:-translate-y-1 hover:border-brand/60 hover:shadow-[0_18px_50px_-18px_rgb(var(--brand)/.45)]; }
+  .btn { @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-200 active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-primary { @apply btn text-white bg-[length:200%_100%] bg-gradient-to-r from-brand via-brand2 to-brand animate-gradient-pan hover:shadow-[0_8px_30px_-6px_rgb(var(--brand)/.7)]; }
+  .btn-ghost { @apply btn border border-line bg-panel/60 text-ink hover:border-brand/60 hover:text-brand; }
+  .input { @apply w-full rounded-xl border border-line bg-bg/70 px-3.5 py-2.5 text-sm outline-none transition placeholder:text-dim focus:border-brand focus:ring-4 focus:ring-brand/15; }
+  .label { @apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-dim; }
+  .chip { @apply inline-flex items-center rounded-full border border-line bg-bg/60 px-2.5 py-0.5 text-xs text-dim; }
+  .grad-text { @apply bg-gradient-to-r from-brand via-brand2 to-brand bg-[length:200%_100%] bg-clip-text text-transparent animate-gradient-pan; }
+  .skeleton { @apply rounded-xl bg-gradient-to-r from-line/40 via-line/90 to-line/40 bg-[length:200%_100%] animate-shimmer; }
+}
+
+/* reveal-on-scroll, driven by the Reveal component */
+.reveal { opacity: 0; transform: translateY(22px); transition: opacity .7s cubic-bezier(.2,.8,.2,1), transform .7s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0ms); }
+.reveal.in { opacity: 1; transform: none; }
+
+/* animated background grid + aurora blobs */
+.bg-grid {
+  background-image: linear-gradient(rgb(var(--line) / .35) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--line) / .35) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 75%);
+}
+.blob { position: absolute; border-radius: 9999px; filter: blur(90px); opacity: .35; will-change: transform; }
+
+/* conic spinning border used on the search box */
+.spin-border { position: relative; border-radius: 1.25rem; padding: 1.5px; overflow: hidden; }
+.spin-border::before {
+  content: ""; position: absolute; inset: -150%;
+  background: conic-gradient(from 0deg, transparent 0 60%, rgb(var(--brand)) 80%, rgb(var(--brand2)) 90%, transparent 100%);
+  animation: spin-slow 6s linear infinite;
+}
+.spin-border > * { position: relative; border-radius: calc(1.25rem - 1.5px); }
+
+.tilt { transform-style: preserve-3d; transition: transform .25s ease-out; will-change: transform; }
+
+.page-in { animation: route-in .5s cubic-bezier(.2,.8,.2,1) both; }
+
+.tick-bar { transform-origin: left; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  .reveal { opacity: 1; transform: none; }
+}

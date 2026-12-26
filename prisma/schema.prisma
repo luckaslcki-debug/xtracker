@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Game {
+  id      Int           @id @default(autoincrement())
+  slug    String        @unique
+  name    String
+  players Player[]
+  links   ProfileLink[]
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  favorites    Favorite[]
+  links        ProfileLink[]
+}
+
+model Player {
+  id         String         @id @default(cuid())
+  gameId     Int
+  game       Game           @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  platform   String
+  slug       String
+  slugLower  String
+  name       String
+  region     String?
+  avatarUrl  String?
+  createdAt  DateTime       @default(now())
+  lastSeenAt DateTime       @default(now())
+  snapshots  StatSnapshot[]
+  favorites  Favorite[]
+  links      ProfileLink[]
+
+  @@unique([gameId, platform, slugLower])
+  @@index([gameId, platform])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, playerId])
+  @@index([playerId])
+}
+
+model ProfileLink {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameId    Int
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, gameId])
+  @@index([playerId])
+}
+
+model StatSnapshot {
+  id        String   @id @default(cuid())
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  day       DateTime @db.Date
+  kd        Float?
+  winRate   Float?
+  wins      Int?
+  matches   Int?
+  kills     Int?
+  rankScore Float?
+  rankLabel String?
+  createdAt DateTime @default(now())
+
+  @@unique([playerId, day])
+  @@index([day])
+}
